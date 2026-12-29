@@ -1,4 +1,4 @@
-use atto_integration::{github::GitHubClient, plan_batches, sqlite::SqliteLedger, Manifest};
+use atto_integration_queue::{github::GitHubClient, plan_batches, sqlite::SqliteLedger, Manifest};
 use clap::{Parser, Subcommand};
 use std::{fs, path::{Path, PathBuf}, process::ExitCode};
 
@@ -147,20 +147,20 @@ fn read_manifest(path: &Path) -> Result<Manifest, String> {
 }
 
 
-fn make_gate(repo: String, sha: String, checks: String, allow_waivers: bool) -> Result<atto_integration::PromotionGate, String> {
+fn make_gate(repo: String, sha: String, checks: String, allow_waivers: bool) -> Result<atto_integration_queue::PromotionGate, String> {
     if allow_waivers {
         return Err("unsigned waivers are disabled; promotion requires all checks to PASS".into());
     }
     let expected_checks: Vec<String> = checks.split(',').map(str::trim)
         .filter(|s| !s.is_empty()).map(str::to_string).collect();
     if expected_checks.is_empty() { return Err("--checks must name at least one required job".into()); }
-    Ok(atto_integration::PromotionGate {
+    Ok(atto_integration_queue::PromotionGate {
         repository: repo, candidate_sha: sha, expected_checks,
         receipts: Vec::new(), allow_waivers
     })
 }
 
-fn evaluate_and_print(ledger: &SqliteLedger, gate: &atto_integration::PromotionGate) -> Result<(), String> {
+fn evaluate_and_print(ledger: &SqliteLedger, gate: &atto_integration_queue::PromotionGate) -> Result<(), String> {
     let decision = ledger.evaluate_gate(gate)?;
     for missing in &decision.missing_checks { println!("MISSING: {missing}"); }
     for rejected in &decision.rejected_checks { println!("BLOCKED: {rejected}"); }
@@ -213,9 +213,9 @@ fn run() -> Result<(), String> {
             let receipts = client.collect_workflow_receipts(&repo, &sha)?;
             let mut ledger = SqliteLedger::open(&db)?;
             ledger.append_many(&receipts)?;
-            let pass = receipts.iter().filter(|r| r.outcome == atto_integration::EvidenceOutcome::Pass).count();
-            let not_executed = receipts.iter().filter(|r| r.outcome == atto_integration::EvidenceOutcome::NotExecuted).count();
-            let fail = receipts.iter().filter(|r| r.outcome == atto_integration::EvidenceOutcome::Fail).count();
+            let pass = receipts.iter().filter(|r| r.outcome == atto_integration_queue::EvidenceOutcome::Pass).count();
+            let not_executed = receipts.iter().filter(|r| r.outcome == atto_integration_queue::EvidenceOutcome::NotExecuted).count();
+            let fail = receipts.iter().filter(|r| r.outcome == atto_integration_queue::EvidenceOutcome::Fail).count();
             println!("Recorded {} receipt(s) for {repo}@{sha}", receipts.len());
             println!("PASS={pass} FAIL={fail} NOT_EXECUTED={not_executed}");
             if receipts.is_empty() { println!("No exact-SHA workflow receipts found; required checks remain missing."); }

@@ -1,7 +1,7 @@
-use atto_integration::{plan_batches, Manifest, ManifestError};
+use atto_integration_queue::{plan_batches, Manifest, ManifestError};
 
-fn candidate(id: &str, pr: u64, depends_on: Vec<&str>) -> atto_integration::Candidate {
-    atto_integration::Candidate {
+fn candidate(id: &str, pr: u64, depends_on: Vec<&str>) -> atto_integration_queue::Candidate {
+    atto_integration_queue::Candidate {
         id: id.into(),
         repository: "atto-lang/atto-source.rs".into(),
         pull_request: pr,
@@ -13,7 +13,7 @@ fn candidate(id: &str, pr: u64, depends_on: Vec<&str>) -> atto_integration::Cand
     }
 }
 
-fn manifest(candidates: Vec<atto_integration::Candidate>) -> Manifest {
+fn manifest(candidates: Vec<atto_integration_queue::Candidate>) -> Manifest {
     Manifest { schema_version: 1, batch_id: "test-batch".into(), candidates }
 }
 
@@ -93,5 +93,5 @@ fn rejects_duplicate_dependency_edges() {
 #[test]
 fn rejects_batches_larger_than_policy_limit() {
     let input = manifest((0..16).map(|i| candidate(&format!("c{i}"), i + 1, vec![])).collect());
-    assert!(matches!(plan_batches(&input, 16), Err(atto_integration::PlanError::BatchSizeTooLarge(16))));
+    assert!(matches!(plan_batches(&input, 16), Err(atto_integration_queue::PlanError::BatchSizeTooLarge(16))));
 }

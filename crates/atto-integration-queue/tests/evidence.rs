@@ -1,4 +1,4 @@
-use atto_integration::{CheckReceipt, EvidenceLedger, EvidenceOutcome};
+use atto_integration_queue::{CheckReceipt, EvidenceLedger, EvidenceOutcome};
 
 #[test]
 fn ledger_appends_and_reads_receipts() {
